@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -296,7 +299,7 @@ private fun FilenameTemplatePreference(settingsManager: SettingsManager) {
     val scope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
     var template by remember { mutableStateOf(settingsManager.getOutputFilenameTemplateSync()) }
-    var editText by remember { mutableStateOf(template) }
+    val editTextState = remember { TextFieldState(template) }
 
     LaunchedEffect(Unit) {
         settingsManager.outputFilenameTemplate.collect { template = it }
@@ -306,7 +309,7 @@ private fun FilenameTemplatePreference(settingsManager: SettingsManager) {
         title = "输出图片文件名",
         summary = "当前格式：$template",
         onClick = {
-            editText = template
+            editTextState.setTextAndPlaceCursorAtEnd(template)
             showDialog = true
         }
     )
@@ -333,9 +336,8 @@ private fun FilenameTemplatePreference(settingsManager: SettingsManager) {
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 TextField(
-                    value = editText,
-                    onValueChange = { editText = it },
-                    singleLine = true,
+                    state = editTextState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -343,7 +345,7 @@ private fun FilenameTemplatePreference(settingsManager: SettingsManager) {
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     onClick = {
                         scope.launch {
-                            settingsManager.setOutputFilenameTemplate(editText)
+                            settingsManager.setOutputFilenameTemplate(editTextState.text.toString())
                         }
                         showDialog = false
                     },

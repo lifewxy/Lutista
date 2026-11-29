@@ -23,6 +23,9 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1168,10 +1172,19 @@ fun RenameDialog(
                 fontWeight = FontWeight.SemiBold,
                 color = MiuixTheme.colorScheme.onSurface
             )
+            // Miuix 0.9.5 起 value/onValueChange 版 TextField 已废弃，改用 TextFieldState。
+            val nameState = remember { TextFieldState(currentName) }
+            LaunchedEffect(currentName) {
+                if (nameState.text.toString() != currentName) {
+                    nameState.setTextAndPlaceCursorAtEnd(currentName)
+                }
+            }
+            LaunchedEffect(nameState) {
+                snapshotFlow { nameState.text.toString() }.collect { onNameChange(it) }
+            }
             TextField(
-                value = currentName,
-                onValueChange = onNameChange,
-                singleLine = true,
+                state = nameState,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(

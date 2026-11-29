@@ -25,6 +25,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -39,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -768,12 +772,26 @@ private fun TextPropertyContent(
 ) {
     // 1. 文字内容
     SectionTitle("文字内容")
-    var content by remember(element.content) { mutableStateOf(element.content) }
+    // Miuix 0.9.5 起 value/onValueChange 版 TextField 已废弃，改用 TextFieldState：
+    // 输入经 snapshotFlow 回写 ViewModel；外部改动（撤销/切换元素）按 element.content 反向同步，
+    // 内容一致时不重设，避免打断光标。
+    val contentState = remember(element.id) { TextFieldState(element.content) }
+    LaunchedEffect(element.content) {
+        if (contentState.text.toString() != element.content) {
+            contentState.setTextAndPlaceCursorAtEnd(element.content)
+        }
+    }
+    LaunchedEffect(contentState) {
+        snapshotFlow { contentState.text.toString() }.collect { text ->
+            state.updateTextElement(element.id) { e -> e.copy(content = text) }
+        }
+    }
     Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), cornerRadius = 12.dp) {
-        TextField(value = content, onValueChange = {
-            content = it
-            state.updateTextElement(element.id) { e -> e.copy(content = it) }
-        }, singleLine = false, modifier = Modifier.fillMaxWidth().padding(8.dp))
+        TextField(
+            state = contentState,
+            lineLimits = TextFieldLineLimits.MultiLine(),
+            modifier = Modifier.fillMaxWidth().padding(8.dp)
+        )
     }
 
     // 2. 字号
