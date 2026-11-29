@@ -37,7 +37,13 @@ val gitSha: String = providers.gradleProperty("gitSha").orNull?.takeIf { it.isNo
 
 android {
     namespace = "cn.alittlecookie.lutista"
-    compileSdk = 37
+    // Miuix 0.9.5-rc02 的 AAR 元数据声明 minCompileSdk=37 / minCompileMinorSdk=2，
+    // 低于 37.2 会在依赖检查阶段直接失败，所以这里用 AGP 9 的 minor 版本 DSL。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "cn.alittlecookie.lutista"
@@ -194,6 +200,7 @@ dependencies {
     // MIUIX
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.material)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
     // 导航运行时：miuix 0.9.4 起 androidx.navigation3 与 miuix-navigation3-ui 均不再使用，
@@ -208,7 +215,7 @@ dependencies {
     testImplementation(libs.mockk)
     // miuix-nav 只把 kotlinx-serialization-json 作为运行期依赖带入（compile classpath 上看不到），
     // 而导航栈的保存/恢复契约测试需要 Json 来复刻 rememberNavBackStack 的序列化往返。
-    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
